@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using Room.Model.Dto.Request;
-using Room.Model.Dto.Response;
+using Room.Model.Dto.Req;
+using Room.Model.Dto.Res;
 using Room.Service;
 
 namespace Room.Controller;
@@ -18,14 +18,14 @@ public class RoomController : ControllerBase
     //방생성
     [HttpPost]
     public async Task<IActionResult> CreateRoom(
-        [FromBody] CreateRoomRequest request
+        [FromBody] CreateRoomReq req
     )
     {
-        RoomInfoResponse response = await _roomService.CreateRoom(request);
+        RoomInfoRes res = await _roomService.CreateRoom(req);
         return CreatedAtAction(
             nameof(GetRoomByIdx),
-            new { idx = response.Idx },
-            response
+            new { idx = res.Idx },
+            res
         );
     }
     //방 조회 정보
@@ -56,39 +56,39 @@ public class RoomController : ControllerBase
     [HttpPatch("info/{idx}")]
     public async Task<IActionResult> UpdateRoom(
         [FromRoute] long idx,
-        [FromBody] UpdateRoomRequest request
+        [FromBody] UpdateRoomReq req
     )
     {
-        return Ok(await _roomService.UpdateRoomInfo(idx, request));
+        return Ok(await _roomService.UpdateRoomInfo(idx, req));
     }
     //방에 플레이어 추가
     [HttpPost("set/add/{idx}")]
     public async Task<IActionResult> addPlayerToRoomByIdx(
         [FromRoute] long idx,
-        [FromBody] UpdateSetRequest request
+        [FromBody] UpdateSetReq req
     )
     {
-        return Ok(await _roomService.AddPlayerToRoom(idx, request));
+        return Ok(await _roomService.AddPlayerToRoom(idx, req));
     }
 
     //방에 플레이어 추가 ver.2
     [HttpPost("set/add/{idx}/ticket")]
     public async Task<IActionResult> addPlayerToRoomByIdxWithTicket(
         [FromRoute] long idx,
-        [FromBody] UpdateSetRequest request
+        [FromBody] UpdateSetReq req
     )
     {
-        return Ok(await _roomService.AddPlayerWithTicket(idx, request));
+        return Ok(await _roomService.AddPlayerWithTicket(idx, req));
     }
 
     //방에 플레이어 제거
     [HttpPost("set/remove/{idx}")]
     public async Task<IActionResult> RemovePlayerFromRoomByIdx(
         [FromRoute] long idx,
-        [FromBody] UpdateSetRequest request
+        [FromBody] UpdateSetReq req
     )
     {
-        return Ok(await _roomService.RemovePlayerFromRoom(idx, request));
+        return Ok(await _roomService.RemovePlayerFromRoom(idx, req));
     }
     //방 삭제
     [HttpDelete("{idx}")]

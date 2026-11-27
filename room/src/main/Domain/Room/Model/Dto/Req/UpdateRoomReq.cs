@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Room.Model.Dto.Request;
+namespace Room.Model.Dto.Req;
 //업데이트 할 때 쓸 request
-public record UpdateRoomRequest(
+public record UpdateRoomReq(
     string? name, //방 이름
     int? maxOccupancy, //최대 인원
     long? timeLimit, //시간제한(퀴즈)

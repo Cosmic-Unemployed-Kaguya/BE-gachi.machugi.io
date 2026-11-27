@@ -1,6 +1,6 @@
 using Room.Model.Entity;
-using Room.Model.Dto.Request;
-using Room.Model.Dto.Response;
+using Room.Model.Dto.Req;
+using Room.Model.Dto.Res;
 using Common;
 using StackExchange.Redis;
 
@@ -9,23 +9,23 @@ namespace Room.Util;
 public static class RoomMapper
 {
     //CreateRoomRequest -> ERoom
-    public static ERoom ToEntity(this CreateRoomRequest request)
+    public static ERoom ToEntity(this CreateRoomReq req)
     {
         return new ERoom(
             0, //초기화 시점에는 없는 값 idx 대충 아무거나 일단 박음
-            request.hostIdx,//방장
-            request.name, //이름
-            request.maxOccupancy, //최대인원
-            request.timeLimit, //제한 시간
-            request.isPublic, //공개여부
-            request.password, //비밀번호
-            request.quizIdx //쓰는 퀴즈 식별자
+            req.hostIdx,//방장
+            req.name, //이름
+            req.maxOccupancy, //최대인원
+            req.timeLimit, //제한 시간
+            req.isPublic, //공개여부
+            req.password, //비밀번호
+            req.quizIdx //쓰는 퀴즈 식별자
         );
     }
     //ERoom -> RoomInfoResponse
-    public static RoomInfoResponse ToInfoResponse(this ERoom room)
+    public static RoomInfoRes ToInfoResponse(this ERoom room)
     {
-        return new RoomInfoResponse(
+        return new RoomInfoRes(
             room.Idx,
             room.HostIdx,
             room.Name,
@@ -36,16 +36,16 @@ public static class RoomMapper
         );
     }
     //ERoom -> RoomSetInfoResponse
-    public static RoomSetInfoResponse ToSetInfoResponse(this ERoom room)
+    public static RoomSetInfoRes ToSetInfoResponse(this ERoom room)
     {
-        return new RoomSetInfoResponse(
+        return new RoomSetInfoRes(
             room.PlayerSet
         );
     }
     //ERoom -> RoomResponse
-    public static RoomResponse ToRoomResponse(this ERoom room)
+    public static RoomRes ToRoomResponse(this ERoom room)
     {
-        return new RoomResponse(
+        return new RoomRes(
             room.ToInfoResponse(),
             room.ToSetInfoResponse()
         );

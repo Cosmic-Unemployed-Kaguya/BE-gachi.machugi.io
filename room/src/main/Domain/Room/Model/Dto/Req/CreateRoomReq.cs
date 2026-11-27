@@ -1,8 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace Room.Model.Dto.Request;
+namespace Room.Model.Dto.Req;
 
-public record CreateRoomRequest
+public record CreateRoomReq
 (
     [Required]
     string name,        //이름

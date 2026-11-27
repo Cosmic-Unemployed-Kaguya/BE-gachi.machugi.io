@@ -1,4 +1,4 @@
-using Room.Model.Dto.Request;
+using Room.Model.Dto.Req;
 
 namespace Room.Model.Entity;
 
@@ -35,7 +35,7 @@ public class ERoom
         QuizIdx = quizIdx;
         PlayerSet.Add(hostIdx);
     }
-    public void UpdateInfo(UpdateRoomRequest request)
+    public void UpdateInfo(UpdateRoomReq request)
     {
         HostIdx = request.hostIdx ?? HostIdx;
         Name = string.IsNullOrWhiteSpace(request.name) ? Name : request.name;

@@ -1,5 +1,5 @@
-using Room.Model.Dto.Request;
-using Room.Model.Dto.Response;
+using Room.Model.Dto.Req;
+using Room.Model.Dto.Res;
 
 namespace Room.Service;
 /*
@@ -9,15 +9,15 @@ namespace Room.Service;
 */
 public interface RoomService
 {
-    public Task<RoomInfoResponse> CreateRoom(CreateRoomRequest request);
-    public Task<RoomResponse> FindRoom(long roomIdx);
-    public Task<RoomInfoResponse> FindRoomInfo(long roomIdx);
-    public Task<RoomSetInfoResponse> FindSetInfo(long roomIdx);
-    public Task<RoomInfoResponse> UpdateRoomInfo(long roomIdx, UpdateRoomRequest request);
-    public Task<bool> AddPlayerToRoom(long roomIdx, UpdateSetRequest request);
-    public Task<string> AddPlayerWithTicket(long roomIdx, UpdateSetRequest request);
+    public Task<RoomInfoRes> CreateRoom(CreateRoomReq req);
+    public Task<RoomRes> FindRoom(long roomIdx);
+    public Task<RoomInfoRes> FindRoomInfo(long roomIdx);
+    public Task<RoomSetInfoRes> FindSetInfo(long roomIdx);
+    public Task<RoomInfoRes> UpdateRoomInfo(long roomIdx, UpdateRoomReq req);
+    public Task<bool> AddPlayerToRoom(long roomIdx, UpdateSetReq req);
+    public Task<string> AddPlayerWithTicket(long roomIdx, UpdateSetReq req);
 
-    public Task<bool> RemovePlayerFromRoom(long roomIdx, UpdateSetRequest request);
+    public Task<bool> RemovePlayerFromRoom(long roomIdx, UpdateSetReq req);
     public Task<bool> DeleteRoom(long roomIdx);
 }
 

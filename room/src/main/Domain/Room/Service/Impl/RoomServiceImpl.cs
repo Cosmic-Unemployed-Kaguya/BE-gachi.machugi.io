@@ -1,5 +1,5 @@
-using Room.Model.Dto.Request;
-using Room.Model.Dto.Response;
+using Room.Model.Dto.Req;
+using Room.Model.Dto.Res;
 using Room.Model.Entity;
 using Room.Repository;
 using Room.Util;
@@ -19,9 +19,9 @@ public class RoomServiceImpl : RoomService
         _chatGrpcClient = chatGrpcClient;
     }
     //방 만들기
-    public async Task<RoomInfoResponse> CreateRoom(CreateRoomRequest request)
+    public async Task<RoomInfoRes> CreateRoom(CreateRoomReq req)
     {
-        ERoom? room = await _roomRedis.CreateRoomAsync(request.ToEntity());
+        ERoom? room = await _roomRedis.CreateRoomAsync(req.ToEntity());
         if (room == null) //일단 이런 류의 예외처리는 나중에 공요 예외처리기 만들 듯
         {
             throw new Exception("create room fail");
@@ -29,7 +29,7 @@ public class RoomServiceImpl : RoomService
         return room.ToInfoResponse();
     }
     //방 정보 찾기 함수, RoomResponse = RoomInfoResponse + RoomSetInfoResponse
-    public async Task<RoomResponse> FindRoom(long roomIdx)
+    public async Task<RoomRes> FindRoom(long roomIdx)
     {
         ERoom? room = await _roomRedis.FindRoomByIdxAsync(roomIdx);
         if (room == null)
@@ -39,7 +39,7 @@ public class RoomServiceImpl : RoomService
         return room.ToRoomResponse();
     }
     //이건 방 정보만 찾는 거
-    public async Task<RoomInfoResponse> FindRoomInfo(long roomIdx)
+    public async Task<RoomInfoRes> FindRoomInfo(long roomIdx)
     {
         ERoom? room = await _roomRedis.FindRoomByIdxAsync(roomIdx);
         if (room == null)
@@ -49,7 +49,7 @@ public class RoomServiceImpl : RoomService
         return room.ToInfoResponse();
     }
     //이건 방의 set 정보 = 현재 방의 플레이어들 목록 가져오기
-    public async Task<RoomSetInfoResponse> FindSetInfo(long roomIdx)
+    public async Task<RoomSetInfoRes> FindSetInfo(long roomIdx)
     {
         ERoom? room = await _roomRedis.FindRoomByIdxAsync(roomIdx);
         if (room == null)
@@ -59,11 +59,11 @@ public class RoomServiceImpl : RoomService
         return room.ToSetInfoResponse();
     }
     //방 정보 수정
-    public async Task<RoomInfoResponse> UpdateRoomInfo(long roomIdx, UpdateRoomRequest request)
+    public async Task<RoomInfoRes> UpdateRoomInfo(long roomIdx, UpdateRoomReq req)
     {
         ERoom? updatedroom = await _roomRedis.UpdateRoomByIdxAsync(roomIdx, room =>
         {
-            room.UpdateInfo(request);
+            room.UpdateInfo(req);
         });
         if (updatedroom == null)
         {
@@ -74,10 +74,10 @@ public class RoomServiceImpl : RoomService
 
     //플레이어 추가 (chat에 직접 알림)
 
-    public async Task<bool> AddPlayerToRoom(long roomIdx, UpdateSetRequest request)
+    public async Task<bool> AddPlayerToRoom(long roomIdx, UpdateSetReq req)
     {
         //레디스에 플레이어 추가
-        bool isSuccess = await _roomRedis.AddPlayerToRoomAsync(roomIdx, request.playerIdx);
+        bool isSuccess = await _roomRedis.AddPlayerToRoomAsync(roomIdx, req.playerIdx);
         if (!isSuccess)
         {
             return false;
@@ -87,7 +87,7 @@ public class RoomServiceImpl : RoomService
         var reserveRequest = new GrpcReserveRoomRequest
         {
             RoomId = roomIdx.ToString(),
-            UserIdx = request.playerIdx.ToString()
+            UserIdx = req.playerIdx.ToString()
         };
 
         try
@@ -101,12 +101,12 @@ public class RoomServiceImpl : RoomService
             return false;
         }
     }
-    
+
     //플레이어 추가 (티켓 발급 방식)
-    public async Task<string> AddPlayerWithTicket(long roomIdx, UpdateSetRequest request)
+    public async Task<string> AddPlayerWithTicket(long roomIdx, UpdateSetReq req)
     {
         // 1. 레디스에 플레이어 추가
-        bool isSuccess = await _roomRedis.AddPlayerToRoomAsync(roomIdx, request.playerIdx);
+        bool isSuccess = await _roomRedis.AddPlayerToRoomAsync(roomIdx, req.playerIdx);
         if (!isSuccess)
         {
             throw new Exception("redis connect error");
@@ -115,7 +115,7 @@ public class RoomServiceImpl : RoomService
         string ticketUuid = Guid.NewGuid().ToString();
 
         // 3. 레디스에 티켓 정보 저장
-        bool isTicketCreated = await _roomRedis.CreateEnterTicketAsync(ticketUuid, roomIdx, request.playerIdx);
+        bool isTicketCreated = await _roomRedis.CreateEnterTicketAsync(ticketUuid, roomIdx, req.playerIdx);
 
         if (!isTicketCreated)
         {
@@ -127,9 +127,9 @@ public class RoomServiceImpl : RoomService
         return ticketUuid;
     }
     //플레이어 제거
-    public Task<bool> RemovePlayerFromRoom(long roomIdx, UpdateSetRequest request)
+    public Task<bool> RemovePlayerFromRoom(long roomIdx, UpdateSetReq req)
     {
-        return _roomRedis.RemovePlayerFromRoomAsync(roomIdx, request.playerIdx);
+        return _roomRedis.RemovePlayerFromRoomAsync(roomIdx, req.playerIdx);
     }
     //방 삭제
     public Task<bool> DeleteRoom(long roomIdx)

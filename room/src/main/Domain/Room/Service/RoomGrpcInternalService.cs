@@ -14,15 +14,15 @@ public class RoomGrpcInternalService : GrpcInternalRoom.RoomInternalService.Room
         _roomService = roomService;
     }
 
-    public override async Task<Empty> DeleteRoom(InnerRoomIdxRequest request, ServerCallContext context)
+    public override async Task<Empty> DeleteRoom(InnerRoomIdxRequest req, ServerCallContext context)
     {
-        bool isSuccess = await _roomService.DeleteRoom(request.RoomIdx);
+        bool isSuccess = await _roomService.DeleteRoom(req.RoomIdx);
         return new Empty();
     }
 
-    public override async Task<InnerRoomInfoResponse> FindRoomInfo(InnerRoomIdxRequest request, ServerCallContext context)
+    public override async Task<InnerRoomInfoResponse> FindRoomInfo(InnerRoomIdxRequest req, ServerCallContext context)
     {
-        var nativeResponse = await _roomService.FindRoomInfo(request.RoomIdx);
+        var nativeResponse = await _roomService.FindRoomInfo(req.RoomIdx);
         return nativeResponse.ToInnerResponse();
     }
 
@@ -32,5 +32,5 @@ public class RoomGrpcInternalService : GrpcInternalRoom.RoomInternalService.Room
     // }
 
 
-    
+
 }

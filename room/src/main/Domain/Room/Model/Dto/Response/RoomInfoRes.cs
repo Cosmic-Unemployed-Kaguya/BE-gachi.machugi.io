@@ -1,6 +1,6 @@
-namespace Room.Model.Dto.Response;
+namespace Room.Model.Dto.Res;
 
-public record RoomInfoResponse(
+public record RoomInfoRes(
     long Idx,
     long hostIdx,
     string name,
