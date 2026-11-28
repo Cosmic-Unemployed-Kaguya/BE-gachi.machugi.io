@@ -1,0 +1,44 @@
+syntax = "proto3";
+
+package machugi.quiz;
+
+option java_multiple_files = true;
+option java_package = "kaguya.grpc.quiz";
+// option csharp_namespace = "Quiz.Service.Proto";
+
+service QuizInternalService {
+  rpc IsQuiz(QuizIdxRequest) returns (IsQuizRespons) {}
+  rpc GetAllQuiz(GrpcGetAllQuizRequest) returns (GrpcGetQuizListResponse) {}
+  rpc GetPartQuiz(GrpcGetPartQuizRequest) returns (GrpcGetQuizListResponse) {}
+}
+
+message QuizIdxRequest {
+  uint64 quiz_idx = 1;
+}
+
+message IsQuizRespons {
+  bool is_quiz = 1;
+}
+
+message GrpcGetAllQuizRequest {
+  uint64 quiz_idx = 1;
+}
+
+message GrpcGetPartQuizRequest {
+  uint64 quiz_idx = 1;
+  uint32 count = 2;
+  repeated uint64 excluded_question_idxs = 3;
+}
+
+message GrpcQuizData {
+  int32 sort_order = 1;
+  string problem_text = 2;
+  string problem_url = 3;
+  string type = 4;
+  repeated string answer = 5;
+  uint64 question_idx = 6;
+}
+
+message GrpcGetQuizListResponse {
+  repeated GrpcQuizData quizzes = 1;
+}

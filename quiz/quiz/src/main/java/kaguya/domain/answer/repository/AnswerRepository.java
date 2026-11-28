@@ -9,4 +9,6 @@ import kaguya.domain.answer.model.entity.AnswerEntity;
 public interface AnswerRepository extends JpaRepository<AnswerEntity, Long> {
 
     List<AnswerEntity> findByQuestionIdx(Long questionIdx);
+
+    List<AnswerEntity> findByQuestionIdxIn(List<Long> questionIdxs);
 }
