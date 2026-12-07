@@ -18,18 +18,27 @@ public class UserProfileEntity {
     private Long userIdx;  // 직접 주입
 
     private String name;
-    private LocalDate birth;
-    private String phone;
 
     @Enumerated(EnumType.STRING)
     private Gender gender;
+
+    private LocalDate birth;
+    private String phone;
+
 
     @Builder
     public UserProfileEntity (Long userIdx, String name, LocalDate birth, String phone, Gender gender) {
         this.userIdx = userIdx;
         this.name = name;
+        this.gender = gender;
         this.birth = birth;
         this.phone = phone;
+    }
+
+    public void updateProfile(String name, Gender gender, LocalDate birth, String phone) {
+        this.name = name;
         this.gender = gender;
+        this.birth = birth;
+        this.phone = phone;
     }
 }

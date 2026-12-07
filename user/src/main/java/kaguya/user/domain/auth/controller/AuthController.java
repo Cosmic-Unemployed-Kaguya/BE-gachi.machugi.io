@@ -1,5 +1,6 @@
 package kaguya.user.domain.auth.controller;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import kaguya.user.domain.auth.model.dto.request.GuestReq;
 import kaguya.user.domain.auth.model.dto.request.ReactivateAccountReq;
@@ -8,6 +9,7 @@ import kaguya.user.domain.auth.model.dto.request.RegisterReq;
 import kaguya.user.domain.auth.model.dto.response.GuestRes;
 import kaguya.user.domain.auth.model.dto.response.LoginRes;
 import kaguya.user.domain.auth.service.AuthService;
+import kaguya.user.domain.auth.util.CookieUtil;
 import kaguya.user.domain.common.model.dto.BaseRes;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -22,6 +24,10 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+
+    private static final long ACCESS_TOKEN_MAX_AGE = 60 * 10;  // 10분
+    private static final long REFRESH_TOKEN_MAX_AGE = 60 * 60 * 24 * 14;  // 14일
+    private static final long GUEST_TOKEN_MAX_AGE = 60 * 60 * 5;  // 5시간
 
     /**
      * 회원가입
@@ -47,33 +53,19 @@ public class AuthController {
      */
     @PostMapping("/login")
     public ResponseEntity<BaseRes<String>> login(
-            @RequestBody @Valid LoginReq request
+            @RequestBody @Valid LoginReq request,
+            HttpServletResponse response
     ) {
 
         LoginRes data = authService.login(request);
 
-        // Access Cookie 설정 (key: accessToken, value: AccessToken)
-        ResponseCookie accessCookie = ResponseCookie.from("accessToken", data.accessToken())
-                .httpOnly(true)  // JavaScript로 쿠키 접근 차단
-                .secure(false)  // 로컬 테스트용 (나중에 HTTPS 서버 배포 시 반드시 true로)
-                .path("/")  // 서비스의 모든 URL에서 이 쿠키를 사용
-                .maxAge(10 * 60)  // 10분
-                .sameSite("Lax")  // CSRF 공격 방어를 위한 설정 (Lax or Strict)
-                .build();
-
-        // Refresh Cookie 설정 (key: refreshToken, value: RefreshToken)
-        ResponseCookie refreshCookie = ResponseCookie.from("refreshToken", data.refreshToken())
-                .httpOnly(true)
-                .secure(false)
-                .path("/")
-                .maxAge(14 * 24 * 60 * 60) // 14일
-                .sameSite("Lax")
-                .build();
+        // Access Cookie 설정 (key: accessToken, value: AccessToken) - 10분
+        CookieUtil.addCookie(response, "accessToken", data.accessToken(), ACCESS_TOKEN_MAX_AGE);
+        // Refresh Cookie 설정 (key: refreshToken, value: RefreshToken) - 14일
+        CookieUtil.addCookie(response, "refreshToken", data.refreshToken(), REFRESH_TOKEN_MAX_AGE);
 
         // cookie 세팅
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
-                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
                 .body(new BaseRes<>("200", "로그인 성공", data.nickname()));  // 닉네임만 전달
     }
 
@@ -84,33 +76,17 @@ public class AuthController {
      */
     @PostMapping("/login/reactivate")
     public ResponseEntity<BaseRes<String>> reactivateAccountReq(
-            @RequestBody @Valid ReactivateAccountReq request
+            @RequestBody @Valid ReactivateAccountReq request,
+            HttpServletResponse response
     ) {
 
         LoginRes data = authService.reactivateAccount(request);
 
-        // Access Cookie 설정 (key: accessToken, value: AccessToken)
-        ResponseCookie accessCookie = ResponseCookie.from("accessToken", data.accessToken())
-                .httpOnly(true)
-                .secure(false)
-                .path("/")
-                .maxAge(10 * 60)
-                .sameSite("Lax")
-                .build();
+        // 인증 쿠키 설정
+        CookieUtil.addCookie(response, "accessToken", data.accessToken(), ACCESS_TOKEN_MAX_AGE);
+        CookieUtil.addCookie(response, "refreshToken", data.refreshToken(), REFRESH_TOKEN_MAX_AGE);
 
-        // Refresh Cookie 설정 (key: refreshToken, value: RefreshToken)
-        ResponseCookie refreshCookie = ResponseCookie.from("refreshToken", data.refreshToken())
-                .httpOnly(true)
-                .secure(false)
-                .path("/")
-                .maxAge(14 * 24 * 60 * 60)
-                .sameSite("Lax")
-                .build();
-
-        // cookie 세팅
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
-                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
                 .body(new BaseRes<>("200", "로그인 성공", data.nickname()));
     }
 
@@ -123,32 +99,17 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<BaseRes<Void>> logout(
             @CookieValue(name = "accessToken", required = false) String accessToken,
-            @CookieValue(name = "refreshToken", required = false) String refreshToken
+            @CookieValue(name = "refreshToken", required = false) String refreshToken,
+            HttpServletResponse response
     ) {
 
         authService.logout(accessToken, refreshToken);
 
-        // Access Token 쿠키 삭제
-        ResponseCookie accessCookie = ResponseCookie.from("accessToken", "")
-                .httpOnly(true)
-                .secure(false)
-                .path("/")
-                .maxAge(0)  // 0으로 설정 (브라우저에서 삭제)
-                .sameSite("Lax")
-                .build();
-
-        // Refresh Token 쿠키 삭제
-        ResponseCookie refreshCookie = ResponseCookie.from("refreshToken", "")
-                .httpOnly(true)
-                .secure(false)
-                .path("/")
-                .maxAge(0)
-                .sameSite("Lax")
-                .build();
+        // 인증 쿠키 삭제
+        CookieUtil.deleteCookie(response, "accessToken");
+        CookieUtil.deleteCookie(response, "refreshToken");
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
-                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
                 .body(new BaseRes<>("200", "로그아웃 성공", null));
     }
 
@@ -159,21 +120,16 @@ public class AuthController {
      */
     @PostMapping("/reissue")
     public ResponseEntity<BaseRes<Void>> renewToken(
-            @CookieValue(name = "refreshToken", required = false) String refreshToken
+            @CookieValue(name = "refreshToken", required = false) String refreshToken,
+            HttpServletResponse response
     ) {
 
-        String access = authService.renewToken(refreshToken);
+        String accessToken = authService.renewToken(refreshToken);
 
-        ResponseCookie accessCookie = ResponseCookie.from("accessToken", access)
-                .httpOnly(true)
-                .secure(false)
-                .path("/")
-                .maxAge(10 * 60)
-                .sameSite("Lax")
-                .build();
+        // 인증 쿠키 설정
+        CookieUtil.addCookie(response, "accessToken", accessToken, ACCESS_TOKEN_MAX_AGE);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
                 .body(new BaseRes<>("200", "토큰 갱신", null));
     }
 
@@ -183,23 +139,17 @@ public class AuthController {
      */
     @PostMapping("/guests")
     public ResponseEntity<BaseRes<String>> guest(
-            @RequestBody @Valid GuestReq request
+            @RequestBody @Valid GuestReq request,
+            HttpServletResponse response
     ) {
 
         GuestRes data = authService.guest(request);
 
-        // Guest Cookie
-        ResponseCookie guestCookie = ResponseCookie.from("guestIdx", data.guestId())
-                .httpOnly(true)
-                .secure(false)
-                .path("/")
-                .maxAge(60 * 60 * 5)  // 5시간
-                .sameSite("Lax")
-                .build();
+        // 게스트 쿠키 설정
+        CookieUtil.addCookie(response, "guestIdx", data.guestId(), GUEST_TOKEN_MAX_AGE);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .header(HttpHeaders.SET_COOKIE, guestCookie.toString())
                 .body(new BaseRes<>("201", "게스트 유저 생성", data.nickname()));
     }
 }

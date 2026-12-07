@@ -1,15 +1,21 @@
 package kaguya.user.domain.auth.config;
 
 import kaguya.user.domain.auth.config.filter.ExtAuthzFilter;
+import kaguya.user.domain.auth.oauth2.handler.OAuth2FailureHandler;
+import kaguya.user.domain.auth.oauth2.handler.OAuth2SuccessHandler;
+import kaguya.user.domain.auth.oauth2.service.CustomOAuth2UserService;
+import kaguya.user.domain.auth.oauth2.service.CustomOidcUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
@@ -20,7 +26,13 @@ public class SecurityConfig {
     private final ExtAuthzFilter extAuthzFilter;
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(
+            HttpSecurity http,
+            CustomOAuth2UserService customOAuth2UserService,
+            CustomOidcUserService customOidcUserService,
+            OAuth2SuccessHandler oAuth2SuccessHandler,
+            OAuth2FailureHandler oAuth2FailureHandler
+    ) throws Exception {
 
         http
                 .csrf(AbstractHttpConfigurer::disable)  // 세션 방식을 사용 안해서 활성화 할 필요가 없음 (JWT 토큰 방식은 csrf 공격 공격에 무관)
@@ -28,6 +40,25 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)  // Basic 방식 사용하지 않아서 비활성화 (Bearer 방식 사용)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))  // 세션을 활성화하지 않음 (JWT 사용)
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))  // todo. (개발용) H2 console frameset 사용. 운영시 삭제
+
+                // OAuth2 설정
+                .oauth2Login(oauth2 -> oauth2
+                        // 로그인: /auth/oauth2/authorization/{registrationId}
+                        .authorizationEndpoint(endpoint -> endpoint.baseUri("/auth/oauth2/authorization"))
+                        // 콜백: /auth/oauth2/callback/{registrationId}
+                        .redirectionEndpoint(endpoint -> endpoint.baseUri("/auth/oauth2/callback/*"))
+                        // 사용자 정보 -> 우리 회원으로 변환
+                        .userInfoEndpoint(userInfo -> userInfo
+                                .userService(customOAuth2UserService)
+                                .oidcUserService(customOidcUserService))
+                        // 성공 및 실패 동작
+                        .successHandler(oAuth2SuccessHandler)  // 성공
+                        .failureHandler(oAuth2FailureHandler)  // 실패
+                )
+
+                // 인증 되지 않은 API 요청은 로그인 페이지로 리다이렉트하지 않고 401 페이지
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
 
                 // 페이지 접근 설정
                 .authorizeHttpRequests(auth -> auth

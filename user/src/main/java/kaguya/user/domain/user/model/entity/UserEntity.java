@@ -26,10 +26,11 @@ public class UserEntity {
     @Column(nullable = false)
     private String email;
 
-    @Column(nullable = false)
+    // 소셜 로그인은 패스워드 정보 없음
     private String password;
 
-    @Column(nullable = false)
+    // nickname은 중복 불가능
+    @Column(nullable = false, unique = true)
     private String nickname;
 
     @Column(nullable = false)
