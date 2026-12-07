@@ -1,5 +1,6 @@
 package kaguya.user.domain.user.service;
 
+import kaguya.user.domain.auth.model.dto.request.UserReq;
 import kaguya.user.domain.common.repository.RedisRepository;
 import kaguya.user.domain.user.mapper.UserMapper;
 import kaguya.user.domain.user.model.dto.request.ResetPasswordReq;
@@ -54,6 +55,21 @@ public class UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
         return userMapper.entityToUserReq(userProfileEntity);
+    }
+
+    // 사용자 정보 업데이트
+    @Transactional
+    public void updateProfile(Long userIdx, UserReq userData) {
+
+        UserProfileEntity userProfileEntity = userProfileRepository.findById(userIdx)
+                .orElseThrow(() -> new RuntimeException("회원을 찾을 수 없습니다."));
+
+        userProfileEntity.updateProfile(
+                userData.name(),
+                userData.gender(),
+                userData.birth(),
+                userData.phone()
+        );
     }
 
     // 닉네임 변경

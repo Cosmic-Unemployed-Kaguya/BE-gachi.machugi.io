@@ -1,4 +1,4 @@
-package kaguya.user.domain.auth.model.enums;
+package kaguya.user.domain.user.model.enums;
 
 import lombok.Getter;
 

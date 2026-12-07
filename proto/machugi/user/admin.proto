@@ -102,6 +102,7 @@ message GetUsersInfoRequest {
     pattern: "^\\s*$|^\\s*[a-z_]+(\\s+(asc|desc))?\\s*(,\\s*[a-z_]+(\\s+(asc|desc))?\\s*)*$"
   }];
 }
+
 message UserSearchRequest {
   // 0(UNSPECIFIED) 허용 = 필터 미적용
   GrpcSearchType search_type = 1 [(validate.rules).enum.defined_only = true];

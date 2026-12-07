@@ -2,8 +2,8 @@ package kaguya.user.domain.auth.oauth2.service;
 
 import kaguya.user.domain.auth.model.dto.response.SocialLoginRes;
 import kaguya.user.domain.user.model.entity.SocialAccountEntity;
-import kaguya.user.domain.auth.model.enums.SocialProvider;
-import kaguya.user.domain.auth.repository.SocialAccountRepository;
+import kaguya.user.domain.user.model.enums.SocialProvider;
+import kaguya.user.domain.user.repository.SocialAccountRepository;
 import kaguya.user.domain.user.model.entity.UserEntity;
 import kaguya.user.domain.user.model.entity.UserProfileEntity;
 import kaguya.user.domain.user.repository.UserProfileRepository;

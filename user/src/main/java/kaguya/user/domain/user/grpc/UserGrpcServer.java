@@ -3,6 +3,8 @@ package kaguya.user.domain.user.grpc;
 import com.google.protobuf.Empty;
 import io.grpc.stub.StreamObserver;
 import kaguya.grpc.user.*;
+import kaguya.user.domain.auth.model.dto.request.UserReq;
+import kaguya.user.domain.user.model.enums.Gender;
 import kaguya.user.global.grpc.interceptor.GrpcContextKeys;
 import kaguya.user.domain.user.model.dto.request.ResetPasswordReq;
 import kaguya.user.domain.user.model.dto.request.UpdatePasswordReq;
@@ -15,6 +17,9 @@ import kaguya.user.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import net.devh.boot.grpc.server.service.GrpcService;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
 import java.util.regex.Pattern;
 
 @GrpcService
@@ -66,6 +71,27 @@ public class UserGrpcServer extends UserServiceGrpc.UserServiceImplBase {
                 .build();
 
         responseObserver.onNext(response);
+        responseObserver.onCompleted();
+    }
+
+    @Override
+    public void updateProfile(
+            UpdateProfileRequest request,
+            StreamObserver<Empty> responseObserver
+    ) {
+
+        Long idx = checkUser();
+
+        UserReq reqData = new UserReq(
+                request.getName(),
+                toBirth(request.getBirth()),
+                request.getPhone(),
+                toGender(request.getGender())
+        );
+
+        userService.updateProfile(idx, reqData);
+
+        responseObserver.onNext(Empty.getDefaultInstance());
         responseObserver.onCompleted();
     }
 
@@ -177,5 +203,35 @@ public class UserGrpcServer extends UserServiceGrpc.UserServiceImplBase {
         }
 
         return idx;
+    }
+
+    private LocalDate toBirth(String birth) {
+
+        if (birth.isEmpty()) {
+            return null;
+        }
+
+        LocalDate date;
+        try {
+            date = LocalDate.parse(birth);  // yyyy-MM-dd, 2026-02-30 같은 없는 날짜는 예외
+        } catch (DateTimeParseException e) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE);
+        }
+
+        if (!date.isBefore(LocalDate.now(ZoneId.of("Asia/Seoul")))) {  // @Past와 같은 기준 (오늘 이전)
+            throw new BusinessException(ErrorCode.INVALID_INPUT_VALUE);
+        }
+        return date;
+    }
+
+    // GrpcGender -> Gender
+    private Gender toGender(GrpcGender gender) {
+        return switch (gender) {
+            case NONE -> Gender.NONE;
+            case MALE -> Gender.MALE;
+            case FEMALE -> Gender.FEMALE;
+            case GENDER_UNSPECIFIED -> null;
+            case UNRECOGNIZED -> throw new IllegalStateException("검증되지 않은 성별: " + gender);
+        };
     }
 }

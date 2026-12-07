@@ -1,7 +1,7 @@
 package kaguya.user.domain.auth.oauth2.service;
 
 import kaguya.user.domain.auth.model.dto.response.SocialLoginRes;
-import kaguya.user.domain.auth.model.enums.SocialProvider;
+import kaguya.user.domain.user.model.enums.SocialProvider;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;

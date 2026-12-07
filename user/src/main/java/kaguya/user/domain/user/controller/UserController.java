@@ -1,6 +1,7 @@
 package kaguya.user.domain.user.controller;
 
 import jakarta.validation.Valid;
+import kaguya.user.domain.auth.model.dto.request.UserReq;
 import kaguya.user.domain.common.model.dto.BaseRes;
 import kaguya.user.domain.user.model.enums.Role;
 import kaguya.user.domain.user.model.dto.request.ResetPasswordReq;
@@ -88,7 +89,18 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
-    // todo. 프로필 수정 추가
+    @PutMapping("/my/profile")
+    public ResponseEntity<BaseRes<Void>> updateProfile(
+            @RequestHeader(value = "x-user-idx", required = false) Long idx,
+            @RequestBody @Valid UserReq request
+    ) {
+
+        userService.updateProfile(idx, request);
+
+        return ResponseEntity.ok(
+                new BaseRes<>("200", "프로필 수정 완료", null)
+        );
+    }
 
     @DeleteMapping("/my/withdraw")
     public ResponseEntity<BaseRes<Void>> withdraw(

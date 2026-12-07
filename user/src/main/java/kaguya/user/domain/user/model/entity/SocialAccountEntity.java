@@ -1,7 +1,7 @@
 package kaguya.user.domain.user.model.entity;
 
 import jakarta.persistence.*;
-import kaguya.user.domain.auth.model.enums.SocialProvider;
+import kaguya.user.domain.user.model.enums.SocialProvider;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
