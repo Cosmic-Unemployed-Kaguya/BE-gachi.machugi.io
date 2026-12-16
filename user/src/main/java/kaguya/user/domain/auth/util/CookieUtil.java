@@ -23,7 +23,7 @@ public final class CookieUtil {
 
     public static void deleteCookie(HttpServletResponse response, String name) {
 
-        ResponseCookie cookie = ResponseCookie.from("accessToken", "")
+        ResponseCookie cookie = ResponseCookie.from(name, "")
                 .httpOnly(true)
                 .secure(false)
                 .path("/")

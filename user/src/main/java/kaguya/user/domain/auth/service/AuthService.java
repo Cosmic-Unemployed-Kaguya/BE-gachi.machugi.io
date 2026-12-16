@@ -102,6 +102,11 @@ public class AuthService {
         UserEntity entity = userRepository.findByEmail(loginData.email())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_CREDENTIALS));
 
+        // 소셜 로그인인지 확인
+        if (entity.isSocialOnly()) {
+            throw new BusinessException(ErrorCode.SOCIAL_ACCOUNT_PASSWORD_NOT_ALLOWED);
+        }
+
         // 아이디와 비밀번호 맞는지 검증
         if (!passwordEncoder.matches(loginData.password(), entity.getPassword())) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
@@ -144,10 +149,10 @@ public class AuthService {
 
     /**
      * 휴면상태 로그인
-     * @param reactivateAccountData: 휴면 로그인 정보
+     * @param reactivateAccountData: 휴면 해제 정보
      */
     @Transactional
-    public LoginRes reactivateAccount(ReactivateAccountReq reactivateAccountData) {
+    public void reactivateAccount(ReactivateAccountReq reactivateAccountData) {
 
         String oneTimeAuthCode = reactivateAccountData.oneTimeAuthCode();
 
@@ -162,11 +167,6 @@ public class AuthService {
 
         UserEntity entity = userRepository.findByEmail(verifiedEmail)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
-
-        // 아이디와 비밀번호 맞는지 검증
-        if (!passwordEncoder.matches(reactivateAccountData.password(), entity.getPassword())) {
-            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
-        }
 
         // 유저 상태 체크
         if (entity.getStatus() != Status.DORMANT) {
@@ -184,8 +184,6 @@ public class AuthService {
 
         // 마지막에 redis 키 삭제
         redisRepository.delete(oneTimeKey);
-
-        return processLoginSuccess(entity);
     }
 
     /**
@@ -194,11 +192,6 @@ public class AuthService {
      * @param refreshToken: 갱신 토큰
      */
     public void logout(String accessToken, String refreshToken) {
-
-        // accessToken이 비어있으면 로그인 상태가 아님
-        if (accessToken == null) {
-            throw new BusinessException(ErrorCode.MISSING_TOKEN);
-        }
 
         // 로그아웃 시 갱신 토큰 삭제
         if (refreshToken != null) {
@@ -216,8 +209,10 @@ public class AuthService {
             }
         }
 
-        // Access 토큰 블랙리스트 등록
-        redisRepository.save("BL:" + accessToken, "logout", 10, TimeUnit.MINUTES);  // Access 토큰 블랙리스트 등록
+        // Access 토큰 블랙리스트 등록 (이미 만료되어 쿠키가 없으면 등록할 필요 없음)
+        if (accessToken != null) {
+            redisRepository.save("BL:" + accessToken, "logout", 10, TimeUnit.MINUTES);
+        }
     }
 
     /**

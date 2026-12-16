@@ -2,6 +2,7 @@ package kaguya.user.domain.auth.oauth2.service;
 
 import kaguya.user.domain.auth.model.dto.response.SocialLoginRes;
 import kaguya.user.domain.user.model.entity.SocialAccountEntity;
+import kaguya.user.domain.user.model.enums.Gender;
 import kaguya.user.domain.user.model.enums.SocialProvider;
 import kaguya.user.domain.user.repository.SocialAccountRepository;
 import kaguya.user.domain.user.model.entity.UserEntity;
@@ -94,7 +95,7 @@ public class SocialLoginService {
         userProfileRepository.save(UserProfileEntity.builder()
                 .userIdx(userEntity.getIdx())
                 .name(null)
-                .gender(null)
+                .gender(Gender.NONE)
                 .birth(null)
                 .phone(null)
                 .build());

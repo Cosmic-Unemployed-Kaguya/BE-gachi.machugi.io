@@ -35,7 +35,7 @@ public class SecurityConfig {
     ) throws Exception {
 
         http
-                .csrf(AbstractHttpConfigurer::disable)  // 세션 방식을 사용 안해서 활성화 할 필요가 없음 (JWT 토큰 방식은 csrf 공격 공격에 무관)
+                .csrf(AbstractHttpConfigurer::disable)  // 쿠키 방식이라 CSRF 대상이지만 SameSite=Lax로 방어하므로 비활성화
                 .formLogin(AbstractHttpConfigurer::disable)  // 프론트가 따로 있으니 폼로그인 활성화할 필요 없음 (CSR)
                 .httpBasic(AbstractHttpConfigurer::disable)  // Basic 방식 사용하지 않아서 비활성화 (Bearer 방식 사용)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))  // 세션을 활성화하지 않음 (JWT 사용)

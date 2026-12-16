@@ -90,9 +90,9 @@ class UserControllerTest {
         UserProfileEntity profile = createUserProfile(userIdx);
         ProfileRes response = new ProfileRes(
                 profile.getName(),
+                profile.getGender().toString(),
                 profile.getBirth(),
-                profile.getPhone(),
-                profile.getGender().toString()
+                profile.getPhone()
         );
 
         given(userService.getProfile(userIdx)).willReturn(response);

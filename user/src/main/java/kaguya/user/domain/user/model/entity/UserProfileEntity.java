@@ -27,7 +27,7 @@ public class UserProfileEntity {
 
 
     @Builder
-    public UserProfileEntity (Long userIdx, String name, LocalDate birth, String phone, Gender gender) {
+    public UserProfileEntity (Long userIdx, String name, Gender gender, LocalDate birth, String phone) {
         this.userIdx = userIdx;
         this.name = name;
         this.gender = gender;

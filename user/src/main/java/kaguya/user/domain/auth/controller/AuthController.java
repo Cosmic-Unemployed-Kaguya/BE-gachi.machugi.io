@@ -70,24 +70,19 @@ public class AuthController {
     }
 
     /**
-     * 휴면상태 유저 로그인
-     * @param request: 휴면상태 유저 로그인 요청 DTO (oneTimeAuthCode)
+     * 휴면상태 해제
+     * @param request: 휴면상태 유저 해제 요청 DTO (oneTimeAuthCode)
      * @return BaseRes<String>: HTTP 200 성공, nickname 전달
      */
     @PostMapping("/login/reactivate")
-    public ResponseEntity<BaseRes<String>> reactivateAccountReq(
-            @RequestBody @Valid ReactivateAccountReq request,
-            HttpServletResponse response
+    public ResponseEntity<BaseRes<Void>> reactivateAccountReq(
+            @RequestBody @Valid ReactivateAccountReq request
     ) {
 
-        LoginRes data = authService.reactivateAccount(request);
-
-        // 인증 쿠키 설정
-        CookieUtil.addCookie(response, "accessToken", data.accessToken(), ACCESS_TOKEN_MAX_AGE);
-        CookieUtil.addCookie(response, "refreshToken", data.refreshToken(), REFRESH_TOKEN_MAX_AGE);
+        authService.reactivateAccount(request);
 
         return ResponseEntity.ok()
-                .body(new BaseRes<>("200", "로그인 성공", data.nickname()));
+                .body(new BaseRes<>("200", "휴면 상태가 해제되었습니다. 다시 로그인해 주세요.", null));
     }
 
     /**

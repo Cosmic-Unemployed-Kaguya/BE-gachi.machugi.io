@@ -30,8 +30,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.*;
@@ -130,44 +129,29 @@ class AuthServiceTest {
     }
 
     @Test
-    @DisplayName("휴면로그인 성공")
+    @DisplayName("휴면계정 해제 성공")
     void 휴면로그인_테스트_성공() {
         //given
         String oneTimeAuthCode = UUID.randomUUID().toString();
         UserEntity user = createUser();
         ReflectionTestUtils.setField(user, "idx", 1L);
         ReflectionTestUtils.setField(user, "status", Status.DORMANT);
-        Long userIdx = user.getIdx();
 
-        ReactivateAccountReq reactivateData = new ReactivateAccountReq(oneTimeAuthCode, "aaaa@bbbb.com", "testPassword12!@");
+        ReactivateAccountReq reactivateData = new ReactivateAccountReq(oneTimeAuthCode, "aaaa@bbbb.com");
 
         String oneTimeKey = "verification:oneTimeAuthCode:REACTIVATE_ACCOUNT:" + reactivateData.oneTimeAuthCode();
         given(redisRepository.get(oneTimeKey)).willReturn("aaaa@bbbb.com");
 
         given(userRepository.findByEmail(reactivateData.email())).willReturn(Optional.of(user));
-        given(passwordEncoder.matches(reactivateData.password(), user.getPassword())).willReturn(true);
-
-        String accessToken = "accessToken-aaabbbccc";
-        String refreshToken = "refreshToken-dddeeefff";
-        given(jwtProvider.createAccessToken(userIdx.toString(), user.getRole().toString())).willReturn(accessToken);
-        given(jwtProvider.createRefreshToken(userIdx.toString())).willReturn(refreshToken);
 
         // when
-        LoginRes result = authService.reactivateAccount(reactivateData);
+        authService.reactivateAccount(reactivateData);
 
         // then
         assertThat(user.getStatus()).isEqualTo(Status.ACTIVE);
         verify(redisRepository).delete(oneTimeKey);
-        verify(redisRepository).save(
-                eq("RT:" + userIdx),
-                eq(refreshToken),
-                eq(14L),
-                eq(TimeUnit.DAYS)
-        );
-
-        assertThat(result.accessToken()).isEqualTo(accessToken);
-        assertThat(result.refreshToken()).isEqualTo(refreshToken);
-        assertThat(result.nickname()).isEqualTo(user.getNickname());
+        verify(redisRepository, never()).save(anyString(), anyString(), anyLong(), any(TimeUnit.class));
+        verifyNoInteractions(jwtProvider);
     }
 
     @Test
@@ -397,7 +381,7 @@ class AuthServiceTest {
     void 휴면로그인_인증코드_유효하지_않음() {
         // given
         String oneTimeAuthCode = UUID.randomUUID().toString();
-        ReactivateAccountReq reactivateData = new ReactivateAccountReq(oneTimeAuthCode, "aaaa@bbbb.com", "testPassword12!@");
+        ReactivateAccountReq reactivateData = new ReactivateAccountReq(oneTimeAuthCode, "aaaa@bbbb.com");
 
         String oneTimeKey = "verification:oneTimeAuthCode:REACTIVATE_ACCOUNT:" + reactivateData.oneTimeAuthCode();
         given(redisRepository.get(oneTimeKey)).willReturn(null);  // 인증코드 없음 (만료 또는 잘못된 코드)
@@ -420,7 +404,7 @@ class AuthServiceTest {
         // given
         String oneTimeAuthCode = UUID.randomUUID().toString();
         String verifiedEmail = "aaaa@bbbb.com";
-        ReactivateAccountReq reactivateData = new ReactivateAccountReq(oneTimeAuthCode, verifiedEmail, "testPassword12!@");
+        ReactivateAccountReq reactivateData = new ReactivateAccountReq(oneTimeAuthCode, verifiedEmail);
 
         String oneTimeKey = "verification:oneTimeAuthCode:REACTIVATE_ACCOUNT:" + reactivateData.oneTimeAuthCode();
         given(redisRepository.get(oneTimeKey)).willReturn(verifiedEmail);
@@ -439,38 +423,6 @@ class AuthServiceTest {
         verifyNoInteractions(passwordEncoder, jwtProvider);  // 비밀번호 검증부터 진행 안 됨
     }
 
-    @Test
-    @DisplayName("휴면로그인 실패 - 비밀번호 불일치")
-    void 휴면로그인_비밀번호_불일치() {
-        //given
-        String oneTimeAuthCode = UUID.randomUUID().toString();
-        UserEntity user = createUser();
-        ReflectionTestUtils.setField(user, "status", Status.DORMANT);
-
-        ReactivateAccountReq reactivateData = new ReactivateAccountReq(oneTimeAuthCode, "aaaa@bbbb.com", "testPassword12!@");
-
-        String oneTimeKey = "verification:oneTimeAuthCode:REACTIVATE_ACCOUNT:" + reactivateData.oneTimeAuthCode();
-        given(redisRepository.get(oneTimeKey)).willReturn("aaaa@bbbb.com");
-
-        given(userRepository.findByEmail(reactivateData.email())).willReturn(Optional.of(user));
-        // 비밀번호 대조 결과 불일치
-        given(passwordEncoder.matches(reactivateData.password(), user.getPassword())).willReturn(false);
-
-        // when & then
-        assertThatThrownBy(() -> authService.reactivateAccount(reactivateData))
-                .isInstanceOf(BusinessException.class)
-                .extracting("errorCode")
-                .isEqualTo(ErrorCode.INVALID_CREDENTIALS);
-
-
-        assertThat(user.getStatus()).isEqualTo(Status.DORMANT);  // 상태가 바뀌지 않음
-        assertThat(user.getLastLoginDate()).isNull();
-        verify(redisRepository, never()).delete(anyString());  // 일회용 키 삭제 안 됨
-        verify(redisRepository, never()).save(anyString(), anyString(), anyLong(), any(TimeUnit.class));
-        verifyNoInteractions(jwtProvider);
-    }
-
-
     @ParameterizedTest(name = "{0} 상태 → {1}")
     @CsvSource({
             "ACTIVE, USER_ACTIVE",
@@ -485,13 +437,12 @@ class AuthServiceTest {
         UserEntity user = createUser();
         ReflectionTestUtils.setField(user, "status", status);
 
-        ReactivateAccountReq reactivateData = new ReactivateAccountReq(oneTimeAuthCode, "aaaa@bbbb.com", "testPassword12!@");
+        ReactivateAccountReq reactivateData = new ReactivateAccountReq(oneTimeAuthCode, "aaaa@bbbb.com");
 
         String oneTimeKey = "verification:oneTimeAuthCode:REACTIVATE_ACCOUNT:" + reactivateData.oneTimeAuthCode();
         given(redisRepository.get(oneTimeKey)).willReturn("aaaa@bbbb.com");
 
         given(userRepository.findByEmail(reactivateData.email())).willReturn(Optional.of(user));
-        given(passwordEncoder.matches(reactivateData.password(), user.getPassword())).willReturn(true);
 
         // when & then
         assertThatThrownBy(() -> authService.reactivateAccount(reactivateData))
@@ -513,17 +464,14 @@ class AuthServiceTest {
         String accessToken = null;
         String refreshToken = "refreshToken-dddeeefff";
 
-        // 메서드 호출하기 전에 끝나기 때문에 given() 필요없음
+        given(jwtProvider.getSubject(refreshToken)).willReturn("1");
 
         // when & then
-        assertThatThrownBy(() -> authService.logout(accessToken, refreshToken))
-                .isInstanceOf(BusinessException.class)
-                .extracting("errorCode")
-                .isEqualTo(ErrorCode.MISSING_TOKEN);
-        // 그 외(jwtProvider, redisRepository)는 실행되지 않음
-        verifyNoInteractions(jwtProvider, redisRepository);
-        // redisRepository에 아무것도 삭제되지 않음
-        verify(redisRepository, never()).delete(anyString());
+        authService.logout(accessToken, refreshToken);
+
+        verify(jwtProvider).validateRefreshToken(refreshToken);
+        verify(redisRepository).delete("RT:1");
+        verifyNoMoreInteractions(redisRepository);  // BL 저장(save) 호출 없음
     }
 
     @Test

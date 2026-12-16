@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class UserMapper {
-    // Entity -> MyPageReq
-    public MyPageRes entityToMyPageReq(UserEntity entity) {
+    // Entity -> MyPageRes
+    public MyPageRes entityToMyPageRes(UserEntity entity) {
         return new MyPageRes(
 //                entity.getUsername(),
                 entity.getEmail(),
@@ -18,13 +18,13 @@ public class UserMapper {
         );
     }
 
-    // Entity -> ProfileReq
-    public ProfileRes entityToUserReq(UserProfileEntity entity) {
+    // Entity -> ProfileRes
+    public ProfileRes entityToProfileRes(UserProfileEntity entity) {
         return new ProfileRes(
                 entity.getName(),
+                entity.getGender() != null ? entity.getGender().name() : null,
                 entity.getBirth(),
-                entity.getPhone(),
-                entity.getGender().toString()
+                entity.getPhone()
         );
     }
 }

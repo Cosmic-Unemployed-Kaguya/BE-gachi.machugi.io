@@ -64,10 +64,10 @@ public class UserGrpcServer extends UserServiceGrpc.UserServiceImplBase {
         ProfileRes resData = userService.getProfile(idx);
 
         ProfileResponse response = ProfileResponse.newBuilder()
-                .setName(resData.name())
-                .setBirth(resData.birth().toString())
-                .setPhone(resData.phone())
-                .setGender(resData.gender())
+                .setName(resData.name() != null ? resData.name() : "")
+                .setBirth(resData.birth() != null ? resData.birth().toString() : "")
+                .setPhone(resData.phone() != null ? resData.phone() : "")
+                .setGender(resData.gender() != null ? resData.gender() : "")
                 .build();
 
         responseObserver.onNext(response);

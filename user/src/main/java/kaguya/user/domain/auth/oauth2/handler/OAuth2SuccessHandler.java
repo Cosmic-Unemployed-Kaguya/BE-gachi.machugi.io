@@ -5,6 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import kaguya.user.domain.auth.model.dto.response.LoginRes;
 import kaguya.user.domain.auth.service.AuthService;
 import kaguya.user.domain.auth.util.CookieUtil;
+import kaguya.user.global.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +13,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import java.io.IOException;
 
@@ -31,6 +33,9 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
     @Value("${app.oauth2.profile-redirect-uri}")
     private String profileRedirectUri;
 
+    @Value("${app.oauth2.failure-redirect-uri}")
+    private String failureRedirectUri;
+
     @Override
     public void onAuthenticationSuccess(
             HttpServletRequest request,
@@ -43,8 +48,15 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         Long userIdx = principal.getAttribute("userIdx");
         boolean newUser = Boolean.TRUE.equals(principal.getAttribute("newUser"));
 
-        // 소셜 로그인
-        LoginRes loginRes = authService.completeSocialLogin(userIdx);
+        // 소셜 로그인 (휴면·정지·탈퇴 등 실패 시 프론트 로그인 페이지로)
+        LoginRes loginRes;
+        try {
+            loginRes = authService.completeSocialLogin(userIdx);
+        } catch (BusinessException e) {
+            log.info("[OAuth2] 로그인 실패 userIdx={}, error={}", userIdx, e.getErrorCode());
+            redirectToFailure(response, e.getErrorCode().name());
+            return;
+        }
 
         // 인증 토큰 쿠키로 전달
         CookieUtil.addCookie(response, "accessToken", loginRes.accessToken(), ACCESS_TOKEN_MAX_AGE);
@@ -56,5 +68,14 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
         log.info("[OAuth2] 로그인 성공 userIdx={}, newUser={}, redirect={}", userIdx, newUser, redirectUri);
 
         response.sendRedirect(redirectUri);
+    }
+
+    // 실패 페이지로 리다이렉트 (실패 핸들러와 같은 형식: {failure-redirect-uri}?error=코드)
+    private void redirectToFailure(HttpServletResponse response, String errorCode) throws IOException {
+        String url = UriComponentsBuilder.fromUriString(failureRedirectUri)
+                .queryParam("error", errorCode)
+                .build()
+                .toUriString();
+        response.sendRedirect(url);
     }
 }

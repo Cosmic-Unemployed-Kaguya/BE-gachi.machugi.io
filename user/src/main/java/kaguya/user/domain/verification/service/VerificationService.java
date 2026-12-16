@@ -2,6 +2,7 @@ package kaguya.user.domain.verification.service;
 
 import kaguya.user.domain.common.repository.RedisRepository;
 import kaguya.user.domain.common.service.MailService;
+import kaguya.user.domain.user.model.entity.UserEntity;
 import kaguya.user.domain.user.repository.UserRepository;
 import kaguya.user.domain.verification.model.dto.request.CheckVerificationCodeReq;
 import kaguya.user.domain.verification.model.dto.request.SendVerificationCodeReq;
@@ -35,15 +36,8 @@ public class VerificationService {
         VerificationType type = request.verificationType();
         String email = request.email();
 
-        boolean isExists = userRepository.existsByEmail(email);
-        // 회원가입이면 DB에 이메일 중복 확인
-        if (type == VerificationType.REGISTER && isExists) {
-            throw new BusinessException(ErrorCode.EXISTS_EMAIL);
-        }
-        // 그 외는 입력한 이메일이 DB에 존재하는지 확인
-        else if (type != VerificationType.REGISTER && !isExists) {
-            throw new BusinessException(ErrorCode.USER_NOT_FOUND);
-        }
+        // 인증 타입별 이메일 검증
+        validateEmail(type, email);
 
         // 인증코드 생성
         String verificationCode = createVerificationCode();
@@ -100,6 +94,33 @@ public class VerificationService {
 
         // 일회용 인증코드 반환
         return new CheckVerificationCodeRes(oneTimeAuthCode);
+    }
+
+    // 인증 타입별 이메일 검증
+    private void validateEmail(VerificationType type, String email) {
+        switch (type) {
+            // 회원가입: 이미 가입된 이메일이면 거절
+            case REGISTER -> {
+                if (userRepository.existsByEmail(email)) {
+                    throw new BusinessException(ErrorCode.EXISTS_EMAIL);
+                }
+            }
+            // 비밀번호 재설정: 가입된 회원이어야 하고, 소셜 전용 회원은 거절
+            case RESET_PASSWORD -> {
+                UserEntity user = userRepository.findByEmail(email)
+                        .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+                if (user.isSocialOnly()) {
+                    throw new BusinessException(ErrorCode.SOCIAL_ACCOUNT_PASSWORD_NOT_ALLOWED);
+                }
+            }
+            // 휴면 해제: 가입된 회원이기만 하면 됨 (소셜 회원도 허용)
+            case REACTIVATE_ACCOUNT -> {
+                if (!userRepository.existsByEmail(email)) {
+                    throw new BusinessException(ErrorCode.USER_NOT_FOUND);
+                }
+            }
+            default -> throw new IllegalStateException("처리되지 않은 인증 타입: " + type);
+        }
     }
 
     // 영문·숫자 조합의 6자리 인증코드 생성
