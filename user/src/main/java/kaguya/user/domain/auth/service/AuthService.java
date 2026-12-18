@@ -18,10 +18,12 @@ import kaguya.user.domain.verification.model.enums.VerificationType;
 import kaguya.user.global.exception.BusinessException;
 import kaguya.user.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -37,6 +39,13 @@ public class AuthService {
 
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
+
+    @Value("${custom.jwt.access-token-expiration}")
+    private Duration accessTokenExpiration;
+    @Value("${custom.jwt.refresh-token-expiration}")
+    private Duration refreshTokenExpiration;
+    @Value("${custom.jwt.guest-token-expiration}")
+    private Duration guestTokenExpiration;
 
     /**
      * todo.
@@ -211,7 +220,7 @@ public class AuthService {
 
         // Access 토큰 블랙리스트 등록 (이미 만료되어 쿠키가 없으면 등록할 필요 없음)
         if (accessToken != null) {
-            redisRepository.save("BL:" + accessToken, "logout", 10, TimeUnit.MINUTES);
+            redisRepository.save("BL:" + accessToken, "logout", accessTokenExpiration.toSeconds(), TimeUnit.SECONDS);
         }
     }
 
@@ -286,7 +295,7 @@ public class AuthService {
         String guestNickname = "GUEST-" + guestData.nickname();
 
         // 게스트 유저 정보는 5시간 관리
-        redisRepository.save(key, guestNickname, 5, TimeUnit.HOURS);
+        redisRepository.save(key, guestNickname, guestTokenExpiration.toSeconds(), TimeUnit.SECONDS);
 
         return new GuestRes(guestId, guestNickname);
     }
@@ -307,7 +316,7 @@ public class AuthService {
         String accessToken = jwtProvider.createAccessToken(subject, role);
         String refreshToken = jwtProvider.createRefreshToken(subject);
 
-        redisRepository.save("RT:" + subject, refreshToken, 14, TimeUnit.DAYS);
+        redisRepository.save("RT:" + subject, refreshToken, refreshTokenExpiration.toSeconds(), TimeUnit.SECONDS);
 
         return authMapper.entityToLoginRes(accessToken, refreshToken, entity);
     }

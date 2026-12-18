@@ -23,7 +23,6 @@ public class VerificationService {
 
     // 일단 같은 바운더리라 바로 UserRepository 호출
     private final UserRepository userRepository;
-
     private final RedisRepository redisRepository;
     private final MailService mailService;
 
