@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Map;
 
-// 카카오, 네이버 (일반 OAuth2)
+// 네이버 (일반 OAuth2)
 @Slf4j
 @Service
 @RequiredArgsConstructor
@@ -32,14 +32,14 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         */
 
         // OAuth2UserRequest: 사용자 정보를 조회하기 전에 Spring이 가진 정보(어느 provider에, 어떤 토큰으로 물어볼지)
-        String registrationId = userRequest.getClientRegistration().getRegistrationId();  // naver, kakao
+        String registrationId = userRequest.getClientRegistration().getRegistrationId();  // naver
 
         // OAuth2User: 조회한 결과(그 사용자가 누구인지)
         OAuth2User oAuth2User = super.loadUser(userRequest);
         Map<String, Object> attributes = oAuth2User.getAttributes();
 
         // provider별로 필요한 값 꺼내기
-        SocialProvider provider = SocialProvider.valueOf(registrationId.toUpperCase());  // ex. "kakao" → KAKAO
+        SocialProvider provider = SocialProvider.valueOf(registrationId.toUpperCase());  // ex. "naver" → NAVER
         String providerId;
         String email;
         boolean emailVerified;
@@ -55,6 +55,8 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
                 emailVerified = true;  // 네이버는 인증 여부를 주지 않음 (인증된 것으로 간주)
                 nickname = (String) response.get("nickname");
             }
+/*
+            // [미사용] 카카오 OAuth2 방식, OIDC 전환 전 비교용으로 보관
             case "kakao" -> {
                 // { "id": 123, "kakao_account": { "email": "...", "profile": { "nickname": "..." }, "is_email_verified": "..." } }
                 Map<String, Object> account = (Map<String, Object>) attributes.get("kakao_account");
@@ -65,6 +67,7 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
                 emailVerified = Boolean.TRUE.equals(account.get("is_email_verified"));
                 nickname = (String) profile.get("nickname");
             }
+*/
             default -> throw new OAuth2AuthenticationException("지원하지 않는 provider: " + registrationId);
         }
 

@@ -21,7 +21,6 @@ public class JwtProvider {
 
     @Value("${custom.jwt.access-token-expiration}")
     private Duration accessTokenExpiration;
-
     @Value("${custom.jwt.refresh-token-expiration}")
     private Duration refreshTokenExpiration;
 

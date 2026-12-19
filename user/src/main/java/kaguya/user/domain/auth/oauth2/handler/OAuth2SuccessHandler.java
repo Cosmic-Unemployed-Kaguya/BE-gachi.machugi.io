@@ -44,7 +44,7 @@ public class OAuth2SuccessHandler implements AuthenticationSuccessHandler {
             Authentication authentication
     ) throws IOException {
 
-        // loadUser에서 반환한 principal (카카오, 네이버: DefaultOAuth2User / 구글: DefaultOidcUser)
+        // loadUser에서 반환한 principal (네이버: DefaultOAuth2User / 구글, 카카오: DefaultOidcUser)
         OAuth2User principal = (OAuth2User) authentication.getPrincipal();
         Long userIdx = principal.getAttribute("userIdx");
         boolean newUser = Boolean.TRUE.equals(principal.getAttribute("newUser"));
