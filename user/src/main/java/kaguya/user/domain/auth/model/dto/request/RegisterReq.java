@@ -14,6 +14,5 @@ public record RegisterReq(
         AccountReq account,
 
         @Valid
-        @NotNull(message = "유저 정보를 입력하세요.")
         UserReq user
 ) {}

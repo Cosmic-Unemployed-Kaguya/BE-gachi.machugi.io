@@ -26,10 +26,11 @@ public class UserEntity {
     @Column(nullable = false)
     private String email;
 
-    @Column(nullable = false)
+    // 소셜 로그인은 패스워드 정보 없음 (null)
     private String password;
 
-    @Column(nullable = false)
+    // nickname은 중복 불가능
+    @Column(nullable = false, unique = true)
     private String nickname;
 
     @Column(nullable = false)
@@ -71,6 +72,7 @@ public class UserEntity {
     }
     public void changePassword(String password) {this.password = password;}
     public void changeNickname(String nickname) {this.nickname = nickname;}
+    public boolean isSocialOnly() {return this.password == null;}
 
     // Admin
     public void changeRole(Role role) {this.role = role;}

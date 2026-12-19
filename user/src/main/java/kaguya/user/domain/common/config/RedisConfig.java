@@ -2,14 +2,19 @@ package kaguya.user.domain.common.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
-@Configuration
+
+/**
+ * 나중에 쓸 때가 있겠지.. 라고 만들었지만
+ * 사실상 아직 사용 안하고, 나중에도 사용 안할 듯 싶음
+ */
+
+//@Configuration
 public class RedisConfig {
 
     @Value("${spring.data.redis.host}")

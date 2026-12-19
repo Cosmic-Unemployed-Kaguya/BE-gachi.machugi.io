@@ -1,6 +1,7 @@
 package kaguya.user.domain.user.controller;
 
 import jakarta.validation.Valid;
+import kaguya.user.domain.auth.model.dto.request.UserReq;
 import kaguya.user.domain.common.model.dto.BaseRes;
 import kaguya.user.domain.user.model.enums.Role;
 import kaguya.user.domain.user.model.dto.request.ResetPasswordReq;
@@ -22,10 +23,6 @@ public class UserController {
 
     private final UserService userService;
 
-    /**
-     *  마이페이지
-     */
-
     @GetMapping("/my")
     public ResponseEntity<BaseRes<MyPageRes>> getMyPage(
             @RequestHeader(value = "x-user-idx", required = false) Long idx,
@@ -39,22 +36,6 @@ public class UserController {
         MyPageRes data = userService.getMyPage(idx);
 
         BaseRes<MyPageRes> response = new BaseRes<>("200", "마이페이지 조회", data);
-        return ResponseEntity.ok(response);
-    }
-
-    @GetMapping("/my/profile")
-    public ResponseEntity<BaseRes<ProfileRes>> getProfile(
-            @RequestHeader(value = "x-user-idx", required = false) Long idx,
-            @RequestHeader(value = "x-user-role", required = false) String role
-    ) {
-
-        if (role == null || Role.GUEST.name().equals(role) || idx == null) {
-            throw new BusinessException(ErrorCode.DENIED_PERMISSION);
-        }
-
-        ProfileRes data = userService.getProfile(idx);
-
-        BaseRes<ProfileRes> response = new BaseRes<>("200", "프로필 조회", data);
         return ResponseEntity.ok(response);
     }
 
@@ -90,6 +71,35 @@ public class UserController {
 
         BaseRes<Void> response = new BaseRes<>("200", "닉네임 수정 완료", null);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/my/profile")
+    public ResponseEntity<BaseRes<ProfileRes>> getProfile(
+            @RequestHeader(value = "x-user-idx", required = false) Long idx,
+            @RequestHeader(value = "x-user-role", required = false) String role
+    ) {
+
+        if (role == null || Role.GUEST.name().equals(role) || idx == null) {
+            throw new BusinessException(ErrorCode.DENIED_PERMISSION);
+        }
+
+        ProfileRes data = userService.getProfile(idx);
+
+        BaseRes<ProfileRes> response = new BaseRes<>("200", "프로필 조회", data);
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/my/profile")
+    public ResponseEntity<BaseRes<Void>> updateProfile(
+            @RequestHeader(value = "x-user-idx", required = false) Long idx,
+            @RequestBody @Valid UserReq request
+    ) {
+
+        userService.updateProfile(idx, request);
+
+        return ResponseEntity.ok(
+                new BaseRes<>("200", "프로필 수정 완료", null)
+        );
     }
 
     @DeleteMapping("/my/withdraw")

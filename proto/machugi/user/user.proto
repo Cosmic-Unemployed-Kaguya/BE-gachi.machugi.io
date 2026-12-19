@@ -23,6 +23,13 @@ service UserService {
     };
   }
 
+  rpc UpdateProfile (UpdateProfileRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      put: "/users/my/profile"
+      body: "*"
+    };
+  }
+
   rpc UpdatePassword (UpdatePasswordRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
       patch: "/users/my/password"
@@ -43,12 +50,14 @@ service UserService {
     };
   }
 
+  /*
   rpc FindUsername (FindUsernameRequest) returns (FindUsernameResponse) {
     option (google.api.http) = {
       post: "/users/find/id"
       body: "*"
     };
   }
+  */
 
   rpc ResetPassword (ResetPasswordRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
@@ -58,8 +67,40 @@ service UserService {
   }
 }
 
+// --- Enum ---
+enum GrpcGender {
+  GENDER_UNSPECIFIED = 0;  // 미입력 (null)
+  NONE = 1;  // 선택 안 함
+  MALE = 2;
+  FEMALE = 3;
+}
 
 // --- Request Messages ---
+message UpdateProfileRequest {
+  // 이름: 2~20자, 한글·영문·공백 (빈 문자열 = 미입력, 검증 생략)
+  string name = 1 [(validate.rules).string = {
+    ignore_empty: true,
+    min_len: 2,
+    max_len: 20,
+    pattern: "^[가-힣a-zA-Z ]+$"
+  }];
+
+  // 생년월일: yyyy-MM-dd 형식만 검사 (실제 날짜 및 오늘 이전 여부는 GrpcServer에서 검사)
+  string birth = 2 [(validate.rules).string = {
+    ignore_empty: true,
+    pattern: "^\\d{4}-\\d{2}-\\d{2}$"
+  }];
+
+  // 휴대폰: 숫자만 (예: 01012345678)
+  string phone = 3 [(validate.rules).string = {
+    ignore_empty: true,
+    pattern: "^01[016789]\\d{7,8}$"
+  }];
+
+  // 성별: GENDER_UNSPECIFIED = 미입력(null), NONE = 선택 안 함
+  GrpcGender gender = 4 [(validate.rules).enum.defined_only = true];
+}
+
 message UpdatePasswordRequest {
   // @NotBlank(message = "현재 비밀번호를 입력하세요.")
   string current_password = 1 [(validate.rules).string = {
@@ -84,12 +125,14 @@ message UpdateNicknameRequest {
   }];
 }
 
+/*
 message FindUsernameRequest {
   string oneTimeAuthCode = 1 [(validate.rules).string = {
     min_len: 1,
     uuid: true  // uuid 검증
   }];
 }
+*/
 
 message ResetPasswordRequest {
   string oneTimeAuthCode = 1;
@@ -114,6 +157,8 @@ message ProfileResponse {
   string gender = 4;
 }
 
+/*
 message FindUsernameResponse {
   string masked_username = 1;
 }
+ */

@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.time.Duration;
 import java.util.Date;
 
 @Component
@@ -18,15 +19,17 @@ public class JwtProvider {
     @Value("${custom.jwt.secrets}")
     private String secret;
 
-    private final long EXP_ACCESS_TOKEN = 1000L * 60 * 10;  // 10분 : 60(1분) * 10
-    private final long EXP_REFRESH_TOKEN = 1000L * 60 * 60 * 24 * 14;  // 14일 : 60(1분) * 60(1시간) * 24(1일) * 14(14일)
+    @Value("${custom.jwt.access-token-expiration}")
+    private Duration accessTokenExpiration;
+    @Value("${custom.jwt.refresh-token-expiration}")
+    private Duration refreshTokenExpiration;
 
     /**
      * AccessToken 생성 (접근)
      * @param subject: 토큰 식별자
      */
     public String createAccessToken(String subject, String role) {
-        return issueAccessToken(subject, role, EXP_ACCESS_TOKEN);
+        return issueAccessToken(subject, role, accessTokenExpiration.toMillis());
     }
 
     /**
@@ -34,7 +37,7 @@ public class JwtProvider {
      * @param subject: 토큰 식별자
      */
     public String createRefreshToken(String subject) {
-        return issueRefreshToken(subject, EXP_REFRESH_TOKEN);
+        return issueRefreshToken(subject, refreshTokenExpiration.toMillis());
     }
 
 

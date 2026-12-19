@@ -98,7 +98,10 @@ static_resources:
                 direct_response:
                   status: 404
                   body: { inline_string: "{\"status\": 404, \"message\": \"존재하지 않는 API 입니다.\"}" }
-
+                # 한글 깨짐 방지
+                response_headers_to_add:
+                  - header: { key: "content-type", value: "application/json; charset=utf-8" }
+                    append_action: OVERWRITE_IF_EXISTS_OR_ADD
 
           http_filters:
           # CORS 필터

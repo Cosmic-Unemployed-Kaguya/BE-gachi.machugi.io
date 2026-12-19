@@ -1,5 +1,6 @@
 package kaguya.user.domain.user.service;
 
+import kaguya.user.domain.auth.model.dto.request.UserReq;
 import kaguya.user.domain.common.repository.RedisRepository;
 import kaguya.user.domain.user.mapper.UserMapper;
 import kaguya.user.domain.user.model.dto.request.ResetPasswordReq;
@@ -8,6 +9,7 @@ import kaguya.user.domain.user.model.dto.response.MyPageRes;
 import kaguya.user.domain.user.model.dto.response.ProfileRes;
 import kaguya.user.domain.user.model.entity.UserEntity;
 import kaguya.user.domain.user.model.entity.UserProfileEntity;
+import kaguya.user.domain.user.model.enums.Gender;
 import kaguya.user.domain.user.repository.UserProfileRepository;
 import kaguya.user.domain.user.repository.UserRepository;
 import kaguya.user.domain.verification.model.enums.VerificationType;
@@ -43,7 +45,7 @@ public class UserService {
         UserEntity userEntity = userRepository.findById(idx)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
-        return userMapper.entityToMyPageReq(userEntity);
+        return userMapper.entityToMyPageRes(userEntity);
     }
 
     // 사용자 정보 조회
@@ -53,7 +55,22 @@ public class UserService {
         UserProfileEntity userProfileEntity = userProfileRepository.findById(idx)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 
-        return userMapper.entityToUserReq(userProfileEntity);
+        return userMapper.entityToProfileRes(userProfileEntity);
+    }
+
+    // 사용자 정보 업데이트
+    @Transactional
+    public void updateProfile(Long userIdx, UserReq userData) {
+
+        UserProfileEntity userProfileEntity = userProfileRepository.findById(userIdx)
+                .orElseThrow(() -> new RuntimeException("회원을 찾을 수 없습니다."));
+
+        userProfileEntity.updateProfile(
+                userData.name(),
+                userData.gender() != null ? userData.gender() : Gender.NONE,
+                userData.birth(),
+                userData.phone()
+        );
     }
 
     // 닉네임 변경
@@ -82,6 +99,11 @@ public class UserService {
 
         UserEntity userEntity = userRepository.findById(idx)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+
+        // 소셜 로그인인지 확인
+        if (userEntity.isSocialOnly()) {
+            throw new BusinessException(ErrorCode.SOCIAL_ACCOUNT_PASSWORD_NOT_ALLOWED);
+        }
 
         if (!passwordEncoder.matches(updatePasswordData.currentPassword(), userEntity.getPassword())) {
             throw new BusinessException(ErrorCode.INVALID_CURRENT_PASSWORD);

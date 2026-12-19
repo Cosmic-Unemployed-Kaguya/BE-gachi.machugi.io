@@ -49,7 +49,7 @@ class AuthControllerTest {
 
         String oneTimeAuthCode = UUID.randomUUID().toString();
         AccountReq account = new AccountReq("password123!@#", "user1");
-        UserReq user = new UserReq("홍길동", LocalDate.now(), "010-1234-5678", Gender.MALE);
+        UserReq user = new UserReq("홍길동", LocalDate.now().minusYears(1), "01012345678", Gender.MALE);
 
         RegisterReq register = new RegisterReq(oneTimeAuthCode, account, user);
 
@@ -106,11 +106,7 @@ class AuthControllerTest {
     void 휴면상태_로그인_성공() throws Exception {
 
         String oneTimeAuthCode = UUID.randomUUID().toString();
-        ReactivateAccountReq request = new ReactivateAccountReq(oneTimeAuthCode, "testID@test.com", "testPassword");
-        LoginRes response = new LoginRes("accessToken-aaabbbccc", "refreshToken-dddeeefff", "user1");
-
-        given(authService.reactivateAccount(any(ReactivateAccountReq.class)))
-                .willReturn(response);
+        ReactivateAccountReq request = new ReactivateAccountReq(oneTimeAuthCode, "testID@test.com");
 
         mockMvc.perform(post("/auth/login/reactivate")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -119,21 +115,7 @@ class AuthControllerTest {
                 // 응답 검증
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("200"))
-                .andExpect(jsonPath("$.message").value("로그인 성공"))
-                .andExpect(jsonPath("$.data").value("user1"))
-
-                // Access 쿠키 검증
-                .andExpect(cookie().exists("accessToken"))
-                .andExpect(cookie().value("accessToken", "accessToken-aaabbbccc"))
-                .andExpect(cookie().httpOnly("accessToken", true))
-                .andExpect(cookie().maxAge("accessToken", 10 * 60))
-
-                // Refresh 쿠기 검증
-                .andExpect(cookie().exists("refreshToken"))
-                .andExpect(cookie().value("refreshToken", "refreshToken-dddeeefff"))
-                .andExpect(cookie().httpOnly("refreshToken", true))
-                .andExpect(cookie().maxAge("refreshToken", 14 * 24 * 60 * 60));
-
+                .andExpect(jsonPath("$.message").value("휴면 상태가 해제되었습니다. 다시 로그인해 주세요."));
     }
 
     @Test
@@ -254,7 +236,7 @@ class AuthControllerTest {
         // 비밀번호 특수문자(!@#) 안들어가 있음
         String oneTimeAuthCode = UUID.randomUUID().toString();
         AccountReq account = new AccountReq("testPassword", "user1");
-        UserReq user = new UserReq("홍길동", LocalDate.now(), "010-1234-5678", Gender.MALE);
+        UserReq user = new UserReq("홍길동", LocalDate.now().minusYears(1), "01012345678", Gender.MALE);
         RegisterReq register = new RegisterReq(oneTimeAuthCode, account, user);
 
         mockMvc.perform(post("/auth/register")
@@ -289,7 +271,7 @@ class AuthControllerTest {
     @DisplayName("휴면 로그인 실패 - OTP 누락")
     void 휴면로그인_OTP_누락() throws Exception {
         // oneTimeAuthCode가 비어있는 요청
-        ReactivateAccountReq request = new ReactivateAccountReq("", "testID@test.com", "testPassword12!@");
+        ReactivateAccountReq request = new ReactivateAccountReq("", "testID@test.com");
 
         mockMvc.perform(post("/auth/login/reactivate")
                         .contentType(MediaType.APPLICATION_JSON)

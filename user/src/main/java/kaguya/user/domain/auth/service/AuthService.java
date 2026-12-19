@@ -18,10 +18,12 @@ import kaguya.user.domain.verification.model.enums.VerificationType;
 import kaguya.user.global.exception.BusinessException;
 import kaguya.user.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -37,6 +39,13 @@ public class AuthService {
 
     private final PasswordEncoder passwordEncoder;
     private final JwtProvider jwtProvider;
+
+    @Value("${custom.jwt.access-token-expiration}")
+    private Duration accessTokenExpiration;
+    @Value("${custom.jwt.refresh-token-expiration}")
+    private Duration refreshTokenExpiration;
+    @Value("${custom.jwt.guest-token-expiration}")
+    private Duration guestTokenExpiration;
 
     /**
      * todo.
@@ -102,14 +111,25 @@ public class AuthService {
         UserEntity entity = userRepository.findByEmail(loginData.email())
                 .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_CREDENTIALS));
 
+        // 소셜 로그인인지 확인
+        if (entity.isSocialOnly()) {
+            throw new BusinessException(ErrorCode.SOCIAL_ACCOUNT_PASSWORD_NOT_ALLOWED);
+        }
+
         // 아이디와 비밀번호 맞는지 검증
         if (!passwordEncoder.matches(loginData.password(), entity.getPassword())) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
 
         // 유저 상태 체크
-        if (entity.getStatus() != Status.ACTIVE) {
-            switch (entity.getStatus()) {
+        checkUserStatus(entity.getStatus());
+
+        return processLoginSuccess(entity);
+    }
+
+    private static void checkUserStatus(Status status) {
+        if (status != Status.ACTIVE) {
+            switch (status) {
                 case DORMANT -> throw new BusinessException(ErrorCode.USER_DORMANT);
                 case SUSPENDED -> throw new BusinessException(ErrorCode.USER_SUSPENDED);
                 case BANNED -> throw new BusinessException(ErrorCode.USER_BANNED);
@@ -117,16 +137,31 @@ public class AuthService {
                 default -> throw new BusinessException(ErrorCode.INTERNAL_SERVER_ERROR);
             }
         }
+    }
+
+
+    /**
+     * 소셜 로그인 완료 처리 (성공 핸들러에서 호출, 회원 확정은 SocialLoginService에서 끝난 상태)
+     * @param userIdx: 유저 인덱스 번호
+     */
+    @Transactional
+    public LoginRes completeSocialLogin(Long userIdx) {
+
+        UserEntity entity = userRepository.findById(userIdx)
+                .orElseThrow(() -> new RuntimeException("회원 데이터 없음"));
+
+        // 유저 상태 체크
+        checkUserStatus(entity.getStatus());
 
         return processLoginSuccess(entity);
     }
 
     /**
      * 휴면상태 로그인
-     * @param reactivateAccountData: 휴면 로그인 정보
+     * @param reactivateAccountData: 휴면 해제 정보
      */
     @Transactional
-    public LoginRes reactivateAccount(ReactivateAccountReq reactivateAccountData) {
+    public void reactivateAccount(ReactivateAccountReq reactivateAccountData) {
 
         String oneTimeAuthCode = reactivateAccountData.oneTimeAuthCode();
 
@@ -141,11 +176,6 @@ public class AuthService {
 
         UserEntity entity = userRepository.findByEmail(verifiedEmail)
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
-
-        // 아이디와 비밀번호 맞는지 검증
-        if (!passwordEncoder.matches(reactivateAccountData.password(), entity.getPassword())) {
-            throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
-        }
 
         // 유저 상태 체크
         if (entity.getStatus() != Status.DORMANT) {
@@ -163,8 +193,6 @@ public class AuthService {
 
         // 마지막에 redis 키 삭제
         redisRepository.delete(oneTimeKey);
-
-        return processLoginSuccess(entity);
     }
 
     /**
@@ -173,11 +201,6 @@ public class AuthService {
      * @param refreshToken: 갱신 토큰
      */
     public void logout(String accessToken, String refreshToken) {
-
-        // accessToken이 비어있으면 로그인 상태가 아님
-        if (accessToken == null) {
-            throw new BusinessException(ErrorCode.MISSING_TOKEN);
-        }
 
         // 로그아웃 시 갱신 토큰 삭제
         if (refreshToken != null) {
@@ -195,8 +218,10 @@ public class AuthService {
             }
         }
 
-        // Access 토큰 블랙리스트 등록
-        redisRepository.save("BL:" + accessToken, "logout", 10, TimeUnit.MINUTES);  // Access 토큰 블랙리스트 등록
+        // Access 토큰 블랙리스트 등록 (이미 만료되어 쿠키가 없으면 등록할 필요 없음)
+        if (accessToken != null) {
+            redisRepository.save("BL:" + accessToken, "logout", accessTokenExpiration.toSeconds(), TimeUnit.SECONDS);
+        }
     }
 
     /**
@@ -270,17 +295,19 @@ public class AuthService {
         String guestNickname = "GUEST-" + guestData.nickname();
 
         // 게스트 유저 정보는 5시간 관리
-        redisRepository.save(key, guestNickname, 5, TimeUnit.HOURS);
+        redisRepository.save(key, guestNickname, guestTokenExpiration.toSeconds(), TimeUnit.SECONDS);
 
         return new GuestRes(guestId, guestNickname);
     }
 
     // 로그인 성공 후처리 로직 (로그인 시각 기록, JWT 토큰 생성)
     private LoginRes processLoginSuccess(UserEntity entity) {
-        // todo. 로그인 로그 기록
-        //  - 현재는 로그인 하면 바로 DB에 현재시각 기록
-        //  - 여기서 통신 비용을 최소화한다면, redis에 로그인시간 기록 하고 특정 시간(ex. 04:00)에 스케쥴러+배치를 이용해 DB로 옮기는 방식으로
-        //  - 하지만 이 작업은 서비스를 이용하는 유저가 정말 많을 때 로직 변경
+        /*
+        todo. 로그인 로그 기록
+         - 현재는 로그인 하면 바로 DB에 현재시각 기록
+         - 여기서 통신 비용을 최소화한다면, redis에 로그인시간 기록 하고 특정 시간(ex. 04:00)에 스케쥴러+배치를 이용해 DB로 옮기는 방식으로
+         - 하지만 이 작업은 서비스를 이용하는 유저가 정말 많을 때 로직 변경
+         */
         entity.recordLogin();
 
         String subject = String.valueOf(entity.getIdx());
@@ -289,7 +316,7 @@ public class AuthService {
         String accessToken = jwtProvider.createAccessToken(subject, role);
         String refreshToken = jwtProvider.createRefreshToken(subject);
 
-        redisRepository.save("RT:" + subject, refreshToken, 14, TimeUnit.DAYS);
+        redisRepository.save("RT:" + subject, refreshToken, refreshTokenExpiration.toSeconds(), TimeUnit.SECONDS);
 
         return authMapper.entityToLoginRes(accessToken, refreshToken, entity);
     }

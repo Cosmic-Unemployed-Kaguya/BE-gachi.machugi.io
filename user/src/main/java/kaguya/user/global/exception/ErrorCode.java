@@ -10,6 +10,7 @@ public enum ErrorCode {
     SAME_AS_OLD_NICKNAME(HttpStatus.BAD_REQUEST, "400_SAME_AS_OLD_NICKNAME", "이전 닉네임과 같습니다."),
     INVALID_SORT_FIELD(HttpStatus.BAD_REQUEST, "400_INVALID_SORT_FIELD", "정렬할 수 없는 필드입니다."),
     DUPLICATE_SORT_FIELD(HttpStatus.BAD_REQUEST, "400_DUPLICATE_SORT_FIELD", "정렬 필드가 중복되었습니다."),
+    SOCIAL_ACCOUNT_PASSWORD_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "400_SOCIAL_ACCOUNT_PASSWORD_NOT_ALLOWED", "소셜 로그인으로 가입한 계정입니다."),
 
     // 401 Unauthorized
     INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "401_INVALID_TOKEN", "토큰이 유효하지 않습니다."),  // (Front) 아무런 동작 안함 or 로그인 페이지로
